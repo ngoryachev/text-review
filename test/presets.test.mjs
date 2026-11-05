@@ -22,6 +22,9 @@ const NEW_FEEDBACK = [
   { en: "On hold for now", ru: "пока пауза" },
   { en: "The first one", ru: "первое" },
   { en: "The second one", ru: "второе" },
+  { en: "Compose a Slack message asking for confirmation",
+    ru: "Сформируй слак сообщение на подтверждение" },
+  { en: "🙏", ru: "🙏" },
 ];
 
 const NEW_QUESTION = [
@@ -29,6 +32,12 @@ const NEW_QUESTION = [
   { en: "What for? (briefly)", ru: "Зачем? (кратко)" },
   { en: "What is this? (briefly)", ru: "Что это? (кратко)" },
   { en: "Pros / cons?", ru: "плюсы / минусы?" },
+  { en: "How hard will this be to implement?",
+    ru: "Насколько сложно будет реализовать?" },
+  { en: "How hard will this be to adapt?",
+    ru: "Насколько сложно будет адаптировать?" },
+  { en: "What are we going to do about this?",
+    ru: "Что с этим будем делать?" },
 ];
 
 test("every preset has non-empty en and ru text", () => {
@@ -53,8 +62,8 @@ test("the new feedback presets are appended in the requested order", () => {
   assert.deepEqual(PRESETS.feedback.slice(OLD_FEEDBACK_EN.length), NEW_FEEDBACK);
 });
 
-test("the three new chips are emoji, same string in both languages", () => {
-  for (const e of ["👌", "🌚", "🤔"]) {
+test("the four new chips are emoji, same string in both languages", () => {
+  for (const e of ["👌", "🌚", "🤔", "🙏"]) {
     const p = PRESETS.feedback.find((x) => x.en === e);
     assert.ok(p, `${e} chip missing`);
     assert.equal(p.ru, p.en, `${e} should use the same string in RU, like 👍 👎 🔥`);
