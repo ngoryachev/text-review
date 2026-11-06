@@ -110,6 +110,7 @@ const SLACK = PRESETS.feedback.find(
 const PLEASE = PRESETS.feedback.find((p) => p.en === "🙏");
 const EFFORT = PRESETS.question.find(
   (p) => p.en === "What are we going to do about this?");
+const DONE = PRESETS.feedback.find((p) => p.en === "Already done");
 
 const DOC = "# Title\n\nFirst paragraph.\n\nSecond paragraph.";
 
@@ -152,6 +153,20 @@ test("a remark set from the Slack chip reaches the prompt verbatim", () => {
   }
 });
 
+test('a remark set from the "Already done" chip reaches the prompt verbatim', () => {
+  // RU "Уже" is two characters long; nothing may treat a short remark as empty.
+  for (const lang of ["en", "ru"]) {
+    const { app: a } = reviewing(lang === "ru" ? { presetLang: "ru" } : {});
+    a.annotations[0].comment = DONE[lang];
+    a.annotations[1].type = "feedback";
+    a.annotations[1].comment = DONE[lang];
+    assert.equal(a.allValid(), true, `${lang}: "${DONE[lang]}" is a comment`);
+    const out = a.buildPrompt();
+    assert.ok(out.includes("> First paragraph.\n\n" + DONE[lang]), out);
+    assert.ok(out.includes("> Second paragraph.\n\n" + DONE[lang]), out);
+  }
+});
+
 test("a new question chip replaces the empty-question fallback", () => {
   const { app: a } = reviewing();
   assert.ok(a.buildPrompt().endsWith(PRESETS.question[0].en), "fallback expected first");
@@ -191,7 +206,7 @@ test("a remark set from a new chip survives the draft round-trip", () => {
 });
 
 test("README and SKILL.md list the chips added in this round", () => {
-  const added = [SLACK, PLEASE, EFFORT,
+  const added = [SLACK, PLEASE, DONE, EFFORT,
     PRESETS.question.find((p) => p.en === "How hard will this be to implement?"),
     PRESETS.question.find((p) => p.en === "How hard will this be to adapt?")];
   const root = new URL("..", import.meta.url);
