@@ -53,6 +53,8 @@ the user wants for that passage:
     the text;
   - "I'll do this myself" (or "сделаю") — the user takes that item on
     themselves; leave the passage as it is and do not act on it;
+  - "already done" (or "уже") — that item is already taken care of; do not do it
+    again, treat the passage as describing the current state;
   - "this is unacceptable" (or "это неприемлемо") — a hard rejection: that
     passage must not stay in any form; drop it and propose something else;
   - "this is inappropriate" (or "это неуместно") — the idea may be fine, but not

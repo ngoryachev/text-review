@@ -26,6 +26,7 @@ const NEW_FEEDBACK = [
   { en: "Compose a Slack message asking for confirmation",
     ru: "Сформируй слак сообщение на подтверждение" },
   { en: "🙏", ru: "🙏" },
+  { en: "Already done", ru: "Уже" },
 ];
 
 const NEW_QUESTION = [
