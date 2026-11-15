@@ -53,6 +53,8 @@ the user wants for that passage:
     the text;
   - "I'll do this myself" (or "сделаю") — the user takes that item on
     themselves; leave the passage as it is and do not act on it;
+  - "already done" (or "уже") — that item is already taken care of; do not do it
+    again, treat the passage as describing the current state;
   - "this is unacceptable" (or "это неприемлемо") — a hard rejection: that
     passage must not stay in any form; drop it and propose something else;
   - "this is inappropriate" (or "это неуместно") — the idea may be fine, but not
@@ -65,10 +67,16 @@ the user wants for that passage:
   - "the first one" / "the second one" (or "первое" / "второе") — the user picks
     that option from the alternatives offered in that passage; proceed with it
     and drop the others;
+  - "compose a Slack message asking for confirmation" (or "сформируй слак
+    сообщение на подтверждение") — draft a short Slack message, in the language
+    of the reviewed text, that asks the teammates to confirm what that passage
+    says; show it for the user to send, do not send anything yourself;
   - 👍 / 🔥 / 👌 — approval of that passage (🔥 enthusiastic, 👌 "fine as is");
     👎 — rejection, same as "no"; 🤔 — doubt rather than a verdict: explain or
     rethink that passage and check back; 🌚 — skeptical / unimpressed, treat it
-    as a soft "no" and ask what bothers them if it is not obvious;
+    as a soft "no" and ask what bothers them if it is not obvious; 🙏 — a request
+    rather than a verdict: the user asks for that passage to be done or kept,
+    treat it as "yes, please do this";
   - anything else ("rename this to X", "add a fallback here") — apply it to that
     passage.
 - **Question** — a request to explain the passage; follow the requested form
@@ -92,7 +100,15 @@ the user wants for that passage:
     "что это? (кратко)") — the purpose of, or what that passage is, in one or
     two sentences; "(briefly)" is a hard constraint — do not expand;
   - "pros / cons?" (or "плюсы / минусы?") — two short lists, pros and cons of
-    what that passage proposes.
+    what that passage proposes;
+  - "how hard will this be to implement?" / "how hard will this be to adapt?"
+    (or "насколько сложно будет реализовать?" / "насколько сложно будет
+    адаптировать?") — estimate the effort for that passage: rough size (small /
+    medium / large), what drives it, and the main risk; "adapt" asks about
+    fitting it into what already exists rather than building it from scratch;
+  - "what are we going to do about this?" (or "что с этим будем делать?") — the
+    user has no decision yet: name the possible courses of action for that
+    passage in a line each and recommend one, then wait for their pick.
 
 After addressing every item, produce the revised text (or the answers) and,
 if substantial changes were made, offer to run another review round.

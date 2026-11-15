@@ -15,12 +15,14 @@ Both types come with one-click presets under the comment field (Feedback: yes /
 no / approved / rejected / agreed / disagreed / delete this passage / I'll do
 this myself / ignore / pending confirmation later / 👎 👍 🔥 👌 🌚 🤔 / this is
 unacceptable / this is inappropriate / this is not our area of responsibility /
-on hold for now / the first one / the second one; Question: brief explanation,
+on hold for now / the first one / the second one / compose a Slack message
+asking for confirmation / 🙏 / already done; Question: brief explanation,
 explanation + solution, metaphor, "like I'm five", mermaid diagram packed into a
 clickable link, three options A/B/C to choose from, downsides, how, why,
 rationale, explain in detail, chosen, what are the options?, what for?, what is
-this?, pros / cons?). A preset replaces the field content and can be edited
-further. The **RU presets** checkbox in the header switches the presets to
+this?, pros / cons?, how hard will this be to implement?, how hard will this be
+to adapt?, what are we going to do about this?). A preset replaces the field
+content and can be edited further. The **RU presets** checkbox in the header switches the presets to
 Russian (English by default; the choice is remembered in the browser). The type
 of an existing annotation can be changed from its card without re-selecting the
 passage, and the composed prompt can be edited directly before copying or
