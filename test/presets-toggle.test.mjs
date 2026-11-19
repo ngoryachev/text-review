@@ -211,3 +211,91 @@ test("collapsing is done in CSS, and the chevron gets a coarse-pointer tap targe
   assert.ok(del.includes(".presets-toggle"),
     `the chevron needs the same enlarged target as ×: ${del}`);
 });
+
+/* ---------- the paths the toggle must not disturb ---------- */
+
+test("a read-only history card has neither chips nor a chevron", async () => {
+  const h = loadApp();
+  h.app.startReview(DOC);
+  h.app.annotations = [
+    { id: 1, start: 9, end: 25, quote: "First paragraph.", type: "feedback", comment: "no" },
+    { id: 2, start: 27, end: 44, quote: "Second paragraph.", type: "question", comment: "why?" },
+  ];
+  h.app.summary = "overall fine";
+  h.app.render();
+  chevron(editable(h)[1]).click(); // open one card before leaving for the history
+  h.$("compose").dispatch("click");
+  h.$("copy-btn").dispatch("click");
+  await new Promise((r) => setImmediate(r));
+
+  h.$("history-btn").dispatch("click");
+  const items = h.$("history-list").querySelectorAll(".hist-item");
+  assert.equal(items.length, 1);
+  items[0].click(); // enterViewing(): the cards are rebuilt read-only
+
+  const cards = editable(h);
+  assert.equal(cards.length, 3, "summary + two passage cards, read-only");
+  for (const [i, card] of cards.entries()) {
+    assert.equal(card.querySelector(".presets"), null, `read-only card ${i} shows a chip row`);
+    assert.equal(card.querySelector(".presets-toggle"), null, `read-only card ${i} has a chevron`);
+    assert.equal(card.querySelector("textarea"), null, `read-only card ${i} is editable`);
+    assert.ok(card.querySelector(".comment"), `read-only card ${i} shows no remark`);
+  }
+});
+
+test("the × keeps its place: only the chevron takes the free space", () => {
+  // .card .del carries margin-left:auto; with the chevron ahead of it that auto
+  // must move to the chevron, or the two buttons drift apart.
+  assert.equal(cssDecl(".card .del", "margin-left"), "auto");
+  assert.equal(cssDecl(".card .presets-toggle + .del", "margin-left"), "0",
+    "the × must sit right next to the chevron");
+  assert.equal(cssDecl(".hist-item .del", "margin-left"), "auto",
+    "the history item's × is untouched by the card rule");
+});
+
+test("switching the preset language re-renders and keeps the row open, in RU", () => {
+  const h = reviewing();
+  h.app.render();
+  const [, passage] = editable(h);
+  chevron(passage).click();
+  const enFirst = row(passage).querySelectorAll(".preset")[0].textContent;
+
+  h.$("preset-ru").dispatch("change", { target: { checked: true } }); // calls render()
+  const after = editable(h);
+  assert.notEqual(after[1], passage, "render() must have rebuilt the cards");
+  assertOpen(after[1], "after the language switch");
+  const ruFirst = row(after[1]).querySelectorAll(".preset")[0].textContent;
+  assert.equal(ruFirst, h.app.PRESETS.feedback[0].ru);
+  assert.notEqual(ruFirst, enFirst, "the chips follow the language");
+});
+
+test("a card closed again stays closed across a re-render", () => {
+  const h = reviewing();
+  h.app.render();
+  const c = chevron(editable(h)[1]);
+  c.click();
+  c.click(); // open, then closed again
+  h.app.render();
+  assertClosed(editable(h)[1], "re-rendered after closing");
+});
+
+test("the chevron is an inert button, not a submit", () => {
+  const h = reviewing();
+  h.app.renderCards();
+  for (const [i, card] of editable(h).entries()) {
+    const btn = chevron(card);
+    assert.equal(btn.tagName, "button", `card ${i}`);
+    assert.equal(btn.type, "button", `card ${i}: a default submit would post the form`);
+  }
+});
+
+test("the composed prompt does not change with the toggle", () => {
+  const h = reviewing();
+  h.app.annotations[0].comment = "no";
+  h.app.annotations[1].comment = "why?";
+  h.app.summary = "overall fine";
+  h.app.render();
+  const closed = h.app.buildPrompt();
+  for (const card of editable(h)) chevron(card).click();
+  assert.equal(h.app.buildPrompt(), closed);
+});
