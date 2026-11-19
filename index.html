@@ -259,6 +259,19 @@
     padding: 0 4px;
   }
   .card .del:hover, .hist-item .del:hover { color: var(--danger); }
+  /* chevron that reveals the card's preset chips; the × stays rightmost */
+  .card .presets-toggle {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    padding: 0 4px;
+  }
+  .card .presets-toggle:hover { color: var(--accent); }
+  .card .presets-toggle.open { transform: rotate(180deg); }
+  .card .presets-toggle + .del { margin-left: 0; }
   .card .comment { font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .card .quote {
     font: 12px/1.5 ui-monospace, Consolas, monospace;
@@ -296,6 +309,8 @@
     color: var(--muted);
   }
   .presets .preset:hover:not(:disabled) { color: var(--accent); }
+  /* cards start collapsed; the selection toolbar never gets this class */
+  .presets.collapsed { display: none; }
 
   /* ---- floating selection toolbar ---- */
   /* fixed, not absolute: the panes scroll, body doesn't, so viewport coords are stable */
@@ -483,7 +498,7 @@
     button { padding: 8px 14px; }
     #seltool .types button { padding: 8px 4px; }
     .presets .preset { padding: 6px 10px; font-size: 13px; }
-    .card .del { font-size: 20px; padding: 0 8px; }
+    .card .del, .card .presets-toggle { font-size: 20px; padding: 0 8px; }
     select.badge { font-size: 13px; padding: 4px 22px 4px 10px; }
   }
 </style>
@@ -811,6 +826,40 @@ function buildPresetRow(type, textarea, onChange) {
   return row;
 }
 
+/* Which cards show their chips. Presets are mostly used when an annotation is
+   created, so a card hides its row until asked; with several annotations the
+   panel would be a wall of chips otherwise. Session-only on purpose: never
+   written to the draft, the history or localStorage, but it has to survive
+   render(), which rebuilds every card. */
+const presetsOpen = new Set();
+/* Annotation ids restart at 1 in every tab, so the key carries the tab too:
+   a card of another tab is another card and starts closed. */
+const presetKey = (id) => `${tab ? tab.id : ""}:${id}`;
+
+/* Adds the chevron to a card head and keeps it in step with its preset row.
+   `before` places it ahead of the × button; omitted, it goes last. */
+function addPresetToggle(head, key, row, before = null) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "presets-toggle";
+  btn.textContent = "\u25be";
+  const apply = () => {
+    const open = presetsOpen.has(key);
+    row.classList.toggle("collapsed", !open);
+    btn.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.title = open ? "Hide presets" : "Show presets";
+  };
+  btn.addEventListener("click", () => {
+    if (presetsOpen.has(key)) presetsOpen.delete(key);
+    else presetsOpen.add(key);
+    apply();
+  });
+  apply();
+  head.insertBefore(btn, before);
+  return btn;
+}
+
 /* ---------- rendering ---------- */
 
 function render() {
@@ -869,7 +918,9 @@ function renderSummaryCard() {
       saveDraft();
     };
     ta.addEventListener("input", sync);
-    card.append(ta, buildPresetRow("summary", ta, sync));
+    const row = buildPresetRow("summary", ta, sync);
+    card.append(ta, row);
+    addPresetToggle(head, presetKey("summary"), row);
   }
   return card;
 }
@@ -915,6 +966,7 @@ function renderCards() {
       del.title = "Delete annotation";
       del.addEventListener("click", () => {
         annotations = annotations.filter((x) => x.id !== a.id);
+        presetsOpen.delete(presetKey(a.id));
         render();
         saveDraft();
       });
@@ -952,7 +1004,9 @@ function renderCards() {
       const note = document.createElement("div");
       note.className = "req-note";
       note.textContent = "A comment is required for feedback.";
-      card.append(ta, note, buildPresetRow(a.type, ta, sync));
+      const row = buildPresetRow(a.type, ta, sync);
+      card.append(ta, note, row);
+      addPresetToggle(head, presetKey(a.id), row, head.querySelector(".del"));
     }
     cards.appendChild(card);
   }
