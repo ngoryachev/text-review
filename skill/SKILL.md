@@ -108,7 +108,19 @@ the user wants for that passage:
     fitting it into what already exists rather than building it from scratch;
   - "what are we going to do about this?" (or "что с этим будем делать?") — the
     user has no decision yet: name the possible courses of action for that
-    passage in a line each and recommend one, then wait for their pick.
+    passage in a line each and recommend one, then wait for their pick;
+  - "more detail" (or "подробнее") — expand on that passage: what it leaves
+    out, the specifics behind it, a concrete example if it helps;
+  - "how critical is this? (briefly)" (or "насколько критично (кратко)") — one
+    or two sentences: how much it matters (blocker / important / minor) and
+    what happens if it is ignored;
+  - "quote the original" (or "процитируй оригинал") — quote verbatim the source
+    the passage is based on (a document, message, code, docs page), with where
+    it comes from; if there is no source to quote, say so plainly instead of
+    paraphrasing;
+  - "how do you know?" (or "откуда знаешь ?") — name the source of that claim
+    (file and line, link, message, command output) or say plainly that it is
+    an assumption or inference, and how confident you are.
 
 After addressing every item, produce the revised text (or the answers) and,
 if substantial changes were made, offer to run another review round.

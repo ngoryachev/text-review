@@ -21,7 +21,8 @@ explanation + solution, metaphor, "like I'm five", mermaid diagram packed into a
 clickable link, three options A/B/C to choose from, downsides, how, why,
 rationale, explain in detail, chosen, what are the options?, what for?, what is
 this?, pros / cons?, how hard will this be to implement?, how hard will this be
-to adapt?, what are we going to do about this?). A preset replaces the field
+to adapt?, what are we going to do about this?, more detail, how critical is
+this?, quote the original, how do you know?). A preset replaces the field
 content and can be edited further. On a card the chip row is hidden: click the
 **▾** button in the card head (next to **×**) to show it, click it again to
 hide it — the chips of the floating toolbar that creates an annotation are

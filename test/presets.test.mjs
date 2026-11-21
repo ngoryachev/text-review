@@ -40,6 +40,10 @@ const NEW_QUESTION = [
     ru: "Насколько сложно будет адаптировать?" },
   { en: "What are we going to do about this?",
     ru: "Что с этим будем делать?" },
+  { en: "More detail", ru: "Подробнее" },
+  { en: "How critical is this? (briefly)", ru: "Насколько критично (кратко)" },
+  { en: "Quote the original", ru: "Процитируй оригинал" },
+  { en: "How do you know?", ru: "Откуда знаешь ?" },
 ];
 
 test("every preset has non-empty en and ru text", () => {
