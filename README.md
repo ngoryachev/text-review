@@ -16,7 +16,8 @@ no / approved / rejected / agreed / disagreed / delete this passage / I'll do
 this myself / ignore / pending confirmation later / 👎 👍 🔥 👌 🌚 🤔 / this is
 unacceptable / this is inappropriate / this is not our area of responsibility /
 on hold for now / the first one / the second one / compose a Slack message
-asking for confirmation / 🙏 / already done; Question: brief explanation,
+asking for confirmation / 🙏 / already done / needs testing / needs fixing /
+whatever / take the old version / take the new version; Question: brief explanation,
 explanation + solution, metaphor, "like I'm five", mermaid diagram packed into a
 clickable link, three options A/B/C to choose from, downsides, how, why,
 rationale, explain in detail, chosen, what are the options?, what for?, what is

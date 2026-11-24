@@ -67,6 +67,19 @@ the user wants for that passage:
   - "the first one" / "the second one" (or "первое" / "второе") — the user picks
     that option from the alternatives offered in that passage; proceed with it
     and drop the others;
+  - "needs testing" (or "нужно протестировать") — that passage is not verified
+    yet: test it (run it, check it against reality) and report the result; if
+    you cannot test it yourself, mark it as untested and say what has to be
+    checked;
+  - "needs fixing" (or "нужно поправить") — that passage is wrong or not good
+    enough as it stands: find what is off and correct it; if it is not obvious
+    what to fix, ask;
+  - "whatever" (or "пофиг") — the user does not care about that item: do not
+    spend effort on it, pick the simplest option yourself and do not ask again;
+  - "take the old version" / "take the new version" (or "берем старую версию" /
+    "берем новую версию") — the passage compares a previous and a changed
+    variant (of code, text, a dependency, a design); the user picks that one:
+    proceed with it and drop the other;
   - "compose a Slack message asking for confirmation" (or "сформируй слак
     сообщение на подтверждение") — draft a short Slack message, in the language
     of the reviewed text, that asks the teammates to confirm what that passage

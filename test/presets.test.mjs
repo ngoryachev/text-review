@@ -27,6 +27,11 @@ const NEW_FEEDBACK = [
     ru: "Сформируй слак сообщение на подтверждение" },
   { en: "🙏", ru: "🙏" },
   { en: "Already done", ru: "Уже" },
+  { en: "Needs testing", ru: "нужно протестировать" },
+  { en: "Needs fixing", ru: "нужно поправить" },
+  { en: "Whatever", ru: "пофиг" },
+  { en: "Take the old version", ru: "берем старую версию" },
+  { en: "Take the new version", ru: "берем новую версию" },
 ];
 
 const NEW_QUESTION = [
