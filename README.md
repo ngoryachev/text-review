@@ -67,6 +67,7 @@ cat plan.md | ./review.py            # stdin
 ./review.py                          # empty paste field in the UI
 ./review.py plan.md --port 8377 --no-open
 golang/text-review --port 8377 --no-open plan.md   # Go: flags go before the file
+golang/text-review -last             # Go, inside Claude Code: the assistant's last answer, read from the session transcript
 ```
 
 Exit codes: `0` — prompt printed to stdout; `1` — input error; `130` — cancelled (Ctrl+C).

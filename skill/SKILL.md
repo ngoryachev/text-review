@@ -12,13 +12,25 @@ prints a markdown feedback prompt to **stdout** and exits.
 
 ## How to use
 
-1. Determine the text to review. If the user did not specify one, **default to
-   your most recent substantive assistant message** (the last plan, draft, or
-   answer you produced in this conversation). Write that text to a temporary
-   file.
-2. Run the binary from this skill's directory. It blocks while the user
-   annotates — always use the maximum Bash timeout (600000 ms), or
-   `run_in_background` and collect the output when it finishes:
+`$SKILL_DIR` is this skill's directory. The binary blocks while the user
+annotates — always use the maximum Bash timeout (600000 ms), or
+`run_in_background` and collect the output when it finishes.
+
+1. **The user asked for a review and named no text** (a bare `/text-review`):
+   review your last answer. Do not type it out again — the binary reads it
+   from the session transcript. Run this at once, with no text before it:
+
+   ```bash
+   "$SKILL_DIR/text-review" -last
+   ```
+
+   `-last` takes your last text message that precedes the user's latest
+   prompt. The first line on stderr names what was taken (its length and
+   opening words).
+2. **Any other text** (a file, a draft the user pointed at, something you are
+   about to propose in this same turn), or `-last` exited with code `2` (it
+   could not find the answer): write the text to a temporary file and pass
+   the file:
 
    ```bash
    feedback=$("$SKILL_DIR/text-review" /path/to/draft.md)
@@ -30,6 +42,8 @@ prints a markdown feedback prompt to **stdout** and exits.
 3. Exit codes: `0` — feedback collected (stdout holds the prompt);
    `130` — the user closed the session without submitting (Ctrl+C);
    treat it as "no feedback, do not proceed with assumptions".
+   If the stderr line of `-last` shows a text other than the answer the user
+   meant, say so and run the review again by the second way.
 
 ## How to interpret the output
 

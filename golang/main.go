@@ -61,6 +61,8 @@ func openBrowser(url string) {
 func main() {
 	port := flag.Int("port", 0, "port (default: a free one chosen by the OS)")
 	noOpen := flag.Bool("no-open", false, "do not open the browser automatically")
+	last := flag.Bool("last", false, "review the assistant's last answer, read from the transcript of the current Claude Code session")
+	printOnly := flag.Bool("print", false, "with -last: print the text to stdout and exit, without the UI")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr,
 			"Usage: %s [flags] [FILE]\n\nAnnotate text in the browser and print the feedback prompt to stdout.\n"+
@@ -71,8 +73,28 @@ func main() {
 	flag.Parse()
 
 	fileArg := flag.Arg(0)
-	text, err := readText(fileArg)
-	if err != nil {
+	var text string
+	var err error
+	if *last {
+		if fileArg != "" {
+			fmt.Fprintln(os.Stderr, "-last takes no FILE")
+			os.Exit(2)
+		}
+		// exit code 2: the caller falls back to passing the text in a file
+		if text, err = lastAnswerOfSession(); err != nil {
+			fmt.Fprintf(os.Stderr, "Cannot take the last answer from the session: %v\n", err)
+			os.Exit(2)
+		}
+		if *printOnly {
+			fmt.Println(text)
+			return
+		}
+		head := []rune(strings.Join(strings.Fields(text), " "))
+		if len(head) > 80 {
+			head = head[:80]
+		}
+		fmt.Fprintf(os.Stderr, "Reviewing the last answer (%d characters): %s…\n", len([]rune(text)), string(head))
+	} else if text, err = readText(fileArg); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to read input: %v\n", err)
 		os.Exit(1)
 	}
