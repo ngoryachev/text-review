@@ -104,6 +104,9 @@ the user wants for that passage:
     as a soft "no" and ask what bothers them if it is not obvious; 🙏 — a request
     rather than a verdict: the user asks for that passage to be done or kept,
     treat it as "yes, please do this";
+  - ☑️ — the user selected that item: take it into work, or keep it in force if
+    it is already decided; when the overall comment speaks about everything
+    marked "☑️", it refers to exactly these items;
   - anything else ("rename this to X", "add a fallback here") — apply it to that
     passage.
 - **Question** — a request to explain the passage; follow the requested form

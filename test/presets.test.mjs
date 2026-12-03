@@ -17,6 +17,7 @@ const NEW_FEEDBACK = [
   { en: "👌", ru: "👌" },
   { en: "🌚", ru: "🌚" },
   { en: "🤔", ru: "🤔" },
+  { en: "☑️", ru: "☑️" },
   { en: "This is unacceptable", ru: "это неприемлемо" },
   { en: "This is inappropriate", ru: "это неуместно" },
   { en: "This is not our area of responsibility", ru: "это не наша зона ответственности" },
@@ -73,8 +74,8 @@ test("the new feedback presets are appended in the requested order", () => {
   assert.deepEqual(PRESETS.feedback.slice(OLD_FEEDBACK_EN.length), NEW_FEEDBACK);
 });
 
-test("the four new chips are emoji, same string in both languages", () => {
-  for (const e of ["👌", "🌚", "🤔", "🙏"]) {
+test("the five new chips are emoji, same string in both languages", () => {
+  for (const e of ["👌", "🌚", "🤔", "☑️", "🙏"]) {
     const p = PRESETS.feedback.find((x) => x.en === e);
     assert.ok(p, `${e} chip missing`);
     assert.equal(p.ru, p.en, `${e} should use the same string in RU, like 👍 👎 🔥`);
