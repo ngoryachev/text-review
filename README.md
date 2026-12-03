@@ -13,14 +13,14 @@ Annotation types:
 
 Both types come with one-click presets under the comment field (Feedback: yes /
 no / approved / rejected / agreed / disagreed / delete this passage / I'll do
-this myself / ignore / pending confirmation later / 👎 👍 🔥 👌 🌚 🤔 / this is
+this myself / ignore / pending confirmation later / 👎 👍 🔥 👌 🌚 🤔 ☑️ / this is
 unacceptable / this is inappropriate / this is not our area of responsibility /
 on hold for now / the first one / the second one / compose a Slack message
 asking for confirmation / 🙏 / already done / needs testing / needs fixing /
 whatever / take the old version / take the new version; Question: brief explanation,
 explanation + solution, metaphor, "like I'm five", mermaid diagram packed into a
 clickable link, three options A/B/C to choose from, downsides, how, why,
-rationale, explain in detail, chosen, what are the options?, what for?, what is
+rationale, explain in detail, what are the options?, what for?, what is
 this?, pros / cons?, how hard will this be to implement?, how hard will this be
 to adapt?, what are we going to do about this?, more detail, how critical is
 this?, quote the original, how do you know?). A preset replaces the field

@@ -37,7 +37,7 @@ test("SKILL.md tells the reading AI how to interpret every new chip", () => {
   const skill = read("skill/SKILL.md").toLowerCase().replace(/\s+/g, " ");
   const added = [
     ...app.PRESETS.feedback.slice(13),
-    ...app.PRESETS.question.slice(12),
+    ...app.PRESETS.question.slice(11),
   ];
   for (const p of added) {
     for (const lang of ["en", "ru"]) {
@@ -61,5 +61,5 @@ test("README describes the checkbox and the taller Summary field", () => {
   assert.ok(/off by default/i.test(readme));
   assert.ok(/remembered in the browser/i.test(readme));
   assert.ok(/Summary/.test(readme));
-  for (const e of ["👌", "🌚", "🤔"]) assert.ok(readme.includes(e), `README omits ${e}`);
+  for (const e of ["👌", "🌚", "🤔", "☑️"]) assert.ok(readme.includes(e), `README omits ${e}`);
 });
