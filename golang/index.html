@@ -492,6 +492,23 @@
     #view-banner { flex-wrap: wrap; padding: 8px 12px; }
   }
 
+  /* ---- tap mode (touch): select by tapping words, no native selection ---- */
+  .tap-mode #doc { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  #doc span.pending { background: rgba(37, 99, 235, .22); border-radius: 3px; box-shadow: 0 0 0 1px rgba(37, 99, 235, .5); }
+  #tapbar {
+    position: fixed; z-index: 31; display: none; gap: 4px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 4px;
+  }
+  #tapbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 36px; padding: 0 10px; border-radius: 999px; font-size: 18px; line-height: 1; }
+  #tapbar svg { display: block; }
+  .tap-mode #doc, #tapbar button { -webkit-tap-highlight-color: transparent; }
+  .tap-mode #seltool {
+    left: 0 !important; right: 0; top: auto !important; bottom: 0;
+    width: 100%; max-height: 60vh; border-radius: 12px 12px 0 0;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
   /* 16px inputs so iOS Safari doesn't zoom in on focus */
   @media (pointer: coarse) {
     #paste-view textarea, .card textarea, #seltool textarea, #prompt-preview { font-size: 16px; }
@@ -570,6 +587,12 @@
     </div>
   </form>
   <div class="error" id="seltool-error"></div>
+</div>
+
+<div id="tapbar">
+  <button type="button" id="tap-extend" title="Добавить следующее слово" aria-label="Добавить следующее слово"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button type="button" id="tap-open" class="primary" title="Оставить отзыв или вопрос" aria-label="Оставить отзыв или вопрос">✎</button>
+  <button type="button" id="tap-cancel" title="Снять выделение">×</button>
 </div>
 
 <button id="compose" class="primary" style="display:none">
@@ -729,6 +752,9 @@ let localEntryId = null; // history id of the current review session, so repeate
 let tabs = [];    // [{id, name, custom, stage: "paste"|"review", text, annotations, summary, nextId, localEntryId}]
 let tab = null;   // the active tab
 const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+// Touch devices (or ?tap=1 on desktop): words are picked by tapping instead of native selection.
+const tapMode = coarsePointer || (typeof location !== "undefined" && new URLSearchParams(location.search).has("tap"));
+if (tapMode) document.documentElement.classList.add("tap-mode");
 
 const $ = (id) => document.getElementById(id);
 const doc = $("doc");
@@ -880,17 +906,21 @@ function render() {
   $("compose-count").textContent = n;
   $("compose").disabled = !hasContent() || !allValid();
   $("sidebar-hint").style.display = (n || viewing) ? "none" : "";
+  if (tapMode) $("sidebar-hint").textContent = "Тапни по слову; стрелка или тап по другому слову расширяет выделение, ✎ открывает отзыв.";
 }
 
 function renderDoc() {
   // Invariant: doc.textContent === text, so selection offsets stay correct.
   doc.textContent = "";
   let pos = 0;
-  for (const a of annotations) {
+  const parts = annotations.slice();
+  if (tapMode && pendingRange) parts.push({ ...pendingRange, pending: true });
+  parts.sort((a, b) => a.start - b.start);
+  for (const a of parts) {
     if (a.start > pos) doc.appendChild(document.createTextNode(text.slice(pos, a.start)));
     const span = document.createElement("span");
-    span.className = `hl hl-${a.type}`;
-    span.dataset.id = a.id;
+    if (a.pending) span.className = "pending";
+    else { span.className = `hl hl-${a.type}`; span.dataset.id = a.id; }
     span.textContent = text.slice(a.start, a.end);
     doc.appendChild(span);
     pos = a.end;
@@ -1046,13 +1076,14 @@ doc.addEventListener("click", (e) => {
 /* ---------- selection & floating toolbar ---------- */
 
 document.addEventListener("mouseup", (e) => {
+  if (tapMode) return;
   if ($("seltool").contains(e.target)) return;
   setTimeout(handleSelection, 0); // let the browser finalize the selection first
 });
 
 /* On touch devices selection happens via long-press handles and never fires
    mouseup, so watch selectionchange instead (debounced while handles move). */
-if (coarsePointer) {
+if (coarsePointer && !tapMode) {
   let selTimer;
   document.addEventListener("selectionchange", () => {
     clearTimeout(selTimer);
@@ -1131,10 +1162,18 @@ function hideToolbar() {
   $("seltool-form").style.display = "none"; // else the selectionchange guard blocks the next selection on touch
   pendingRange = null;
   pendingType = null;
+  if (tapMode) {
+    $("tapbar").style.display = "none";
+    if (doc.querySelector("span.pending")) renderDoc();
+  }
 }
 
 document.addEventListener("mousedown", (e) => {
-  if (!$("seltool").contains(e.target)) hideToolbar();
+  if ($("seltool").contains(e.target)) return;
+  if (!tapMode) { hideToolbar(); return; }
+  if ($("tapbar").contains(e.target)) return;
+  if (doc.contains(e.target)) { closeSheet(); return; } // the click handler decides about the words
+  clearPending();
 });
 
 function renderToolbarPresets() {
@@ -1182,7 +1221,7 @@ $("seltool-form").addEventListener("submit", (e) => {
   e.preventDefault();
   addAnnotation(pendingType, $("seltool-comment").value.trim());
 });
-$("seltool-cancel").addEventListener("click", hideToolbar);
+$("seltool-cancel").addEventListener("click", () => { if (tapMode) closeSheet(); else hideToolbar(); });
 
 function addAnnotation(type, comment) {
   const { start, end } = pendingRange;
@@ -1197,7 +1236,126 @@ function addAnnotation(type, comment) {
   hideToolbar();
   window.getSelection().removeAllRanges();
   render();
+  if (tapMode) positionTapbar();
   saveDraft();
+}
+
+/* ---------- tap mode: pick words by tapping ---------- */
+
+const isWordChar = (c) => c !== undefined && !/\s/.test(c);
+
+function wordAt(i) {
+  const p = isWordChar(text[i]) ? i : isWordChar(text[i - 1]) ? i - 1 : -1;
+  if (p < 0) return null;
+  let s = p, e = p + 1;
+  while (s > 0 && isWordChar(text[s - 1])) s--;
+  while (e < text.length && isWordChar(text[e])) e++;
+  return { start: s, end: e };
+}
+
+function offsetAtPoint(x, y) {
+  doc.style.userSelect = doc.style.webkitUserSelect = "text"; // caret hit-testing ignores unselectable text
+  let node = null, off = 0;
+  try {
+    if (document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(x, y);
+      if (p) { node = p.offsetNode; off = p.offset; }
+    } else if (document.caretRangeFromPoint) {
+      const r = document.caretRangeFromPoint(x, y);
+      if (r) { node = r.startContainer; off = r.startOffset; }
+    }
+  } finally {
+    doc.style.userSelect = doc.style.webkitUserSelect = "";
+  }
+  if (!node || !doc.contains(node)) return null;
+  const pre = document.createRange();
+  pre.selectNodeContents(doc);
+  pre.setEnd(node, off);
+  return pre.toString().length;
+}
+
+const overlapsAnnotation = (r) => annotations.some((a) => a.start < r.end && r.start < a.end);
+
+function setPending(r) {
+  if (overlapsAnnotation(r)) { flash($("tapbar")); return false; }
+  pendingRange = r;
+  renderDoc();
+  positionTapbar();
+  return true;
+}
+
+function clearPending() {
+  closeSheet();
+  if (!pendingRange) return;
+  pendingRange = null;
+  renderDoc();
+  positionTapbar();
+}
+
+/* close the comment sheet but keep the picked words */
+function closeSheet() {
+  $("seltool").style.display = "none";
+  $("seltool-form").style.display = "none";
+  pendingType = null;
+  positionTapbar();
+}
+
+function positionTapbar() {
+  const bar = $("tapbar");
+  const span = doc.querySelector("span.pending");
+  if (!tapMode || !pendingRange || !span || $("seltool").style.display === "block") { bar.style.display = "none"; return; }
+  const rects = span.getClientRects();
+  const last = rects[rects.length - 1] || span.getBoundingClientRect();
+  bar.style.display = "flex";
+  const w = bar.offsetWidth, h = bar.offsetHeight;
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  let left = Math.max(8, Math.min(last.right - w / 2, vw - w - 8));
+  let top = last.bottom + 8;
+  if (top + h > vh - 8) top = rects[0] ? rects[0].top - h - 8 : vh - h - 8;
+  top = Math.max(8, Math.min(top, vh - h - 8));
+  bar.style.left = `${left}px`;
+  bar.style.top = `${top}px`;
+}
+
+if (tapMode) {
+  doc.addEventListener("click", (e) => {
+    if (viewing) return;
+    if (e.target.closest("span.hl")) return; // tapping a saved passage jumps to its card
+    const off = offsetAtPoint(e.clientX, e.clientY);
+    if (off == null) return;
+    const w = wordAt(off);
+    if (!w) return;
+    if (!pendingRange) { setPending(w); return; }
+    if (w.start >= pendingRange.start && w.end <= pendingRange.end) { clearPending(); return; }
+    // a tap on another word stretches the selection up to it
+    setPending({ start: Math.min(w.start, pendingRange.start), end: Math.max(w.end, pendingRange.end) });
+  });
+
+  $("tap-extend").addEventListener("click", () => {
+    if (!pendingRange) return;
+    let i = pendingRange.end;
+    while (i < text.length && !isWordChar(text[i])) i++;
+    const w = wordAt(i);
+    if (w && w.start >= pendingRange.end) setPending({ start: pendingRange.start, end: w.end });
+  });
+
+  $("tap-cancel").addEventListener("click", clearPending);
+
+  $("tap-open").addEventListener("click", () => {
+    const span = doc.querySelector("span.pending");
+    if (!pendingRange || !span) return;
+    showToolbar(span.getBoundingClientRect());
+    $("tapbar").style.display = "none";
+    // keep the picked words visible above the sheet
+    requestAnimationFrame(() => {
+      const sheet = $("seltool").getBoundingClientRect();
+      const r = span.getBoundingClientRect();
+      if (r.bottom > sheet.top - 8) span.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
+
+  window.addEventListener("resize", positionTapbar);
+  document.addEventListener("scroll", positionTapbar, true);
 }
 
 /* ---------- prompt composition ---------- */

@@ -33,6 +33,14 @@ of an existing annotation can be changed from its card without re-selecting the
 passage, and the composed prompt can be edited directly before copying or
 sending.
 
+On touch devices (phones, tablets without a trackpad) passages are picked by
+tapping instead of native text selection, so no selection handles, system menu
+or keyboard get in the way: tap a word to select it, tap **→** to add the next
+word or tap another word to stretch the selection up to it, tap the selection
+again or **×** to drop it, and tap **✎** to open the Feedback / Question sheet
+at the bottom of the screen. Desktops with a mouse or trackpad keep normal
+selection; append `?tap=1` to the URL to try the touch mode there.
+
 Besides the per-passage cards there is one synthetic **Summary** card for a
 remark about the document as a whole; its field is a few lines tall and can be
 dragged taller.
