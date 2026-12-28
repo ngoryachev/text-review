@@ -219,32 +219,71 @@ return {
   get includeOriginal() { return typeof includeOriginal === "undefined" ? undefined : includeOriginal; },
   get lastGenerated() { return lastGenerated; }, set lastGenerated(v) { lastGenerated = v; },
   get nextId() { return nextId; },
+  get tabs() { return tabs; },
+  get tab() { return tab; },
+  get viewing() { return viewing; },
+  get serverAvailable() { return serverAvailable; },
+  get linkDone() { return linkDone; },
+  handleLinkHash, decodeLinkText, enterViewing, activateTab, newTab, serverText,
 };
 `;
 
-export function loadApp({ storage = {}, html = indexHtml() } = {}) {
+// hash/pathname/search seed the address bar (location); history.replaceState
+// records its calls and updates location. fetch replaces the default "no server"
+// stub, e.g. to simulate the CLI serving /api/text.
+export function loadApp({
+  storage = {}, html = indexHtml(),
+  hash = "", pathname = "/text-review/", search = "",
+  fetch = () => Promise.reject(new Error("file:// — no server")),
+} = {}) {
   const m = html.match(/<script>([\s\S]*?)<\/script>/);
   if (!m) throw new Error("no inline <script> found in index.html");
   const document = makeDoc();
   const localStorage = makeStorage(storage);
+  const location = {
+    protocol: "https:", hash, pathname, search,
+    get href() { return "https://example.test" + this.pathname + this.search + this.hash; },
+  };
+  const history = {
+    calls: [],
+    replaceState(state, title, url) {
+      history.calls.push([state, title, url]);
+      const u = new URL(String(url), "https://example.test" + location.pathname);
+      location.pathname = u.pathname;
+      location.search = u.search;
+      location.hash = u.hash;
+    },
+  };
+  const winHandlers = new Map();
   const window = {
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
     getSelection: () => ({ rangeCount: 0, isCollapsed: true, removeAllRanges() {}, getRangeAt: () => null, toString: () => "" }),
     innerHeight: 800,
     innerWidth: 1200,
-    addEventListener() {},
-    location: { protocol: "file:", href: "file:///index.html" },
+    addEventListener(t, fn) {
+      if (!winHandlers.has(t)) winHandlers.set(t, []);
+      winHandlers.get(t).push(fn);
+    },
+    removeEventListener() {},
+    // dispatch(type) fires the listeners the page registered on window
+    dispatch(t, evt = {}) {
+      const e = { type: t, preventDefault() {}, stopPropagation() {}, ...evt };
+      (winHandlers.get(t) || []).forEach((fn) => fn(e));
+      return e;
+    },
+    location,
+    history,
   };
   const navigator = { clipboard: { writeText: async () => {} }, userAgent: "node" };
-  const fetch = () => Promise.reject(new Error("file:// — no server"));
   const confirm = () => true;
   const alert = () => {};
   const fn = new Function(
     "window", "document", "localStorage", "fetch", "navigator", "confirm", "alert",
+    "location", "history",
     m[1] + EPILOGUE
   );
-  const app = fn(window, document, localStorage, fetch, navigator, confirm, alert);
-  return { app, document, localStorage, window, $: (id) => document.getElementById(id) };
+  const app = fn(window, document, localStorage, fetch, navigator, confirm, alert, location, history);
+  return { app, document, localStorage, window, location, history, $: (id) => document.getElementById(id) };
 }
 
 /* ---------- CSS helper ---------- */
