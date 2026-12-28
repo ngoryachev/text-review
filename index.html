@@ -444,6 +444,20 @@
   #view-banner .spacer { flex: 1; }
   #view-banner .status { color: var(--muted); }
 
+  /* a #z= / #text= link whose text could not be read */
+  #link-status {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    font-size: 13px;
+    background: var(--feedback-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  #link-status .spacer { flex: 1; }
+  #link-status-close { padding: 0 8px; font-size: 16px; line-height: 1.4; }
+
   #done-view {
     display: none;
     flex: 1;
@@ -490,6 +504,7 @@
     .dialog .row { flex-wrap: wrap; }
     .dialog .row .status { flex-basis: 100%; margin-right: 0; }
     #view-banner { flex-wrap: wrap; padding: 8px 12px; }
+    #link-status { padding: 8px 12px; }
   }
 
   /* ---- tap mode (touch): select by tapping words, no native selection ---- */
@@ -550,6 +565,12 @@
   <span class="spacer"></span>
   <button id="view-copy">Copy prompt</button>
   <button id="view-back" class="primary">Back</button>
+</div>
+
+<div id="link-status" role="status">
+  <span id="link-status-text"></span>
+  <span class="spacer"></span>
+  <button id="link-status-close" title="Dismiss" aria-label="Dismiss">×</button>
 </div>
 
 <main>
@@ -761,7 +782,9 @@ const doc = $("doc");
 
 /* ---------- init ---------- */
 
-fetch("/api/text")
+// Resolves to the CLI's text ("" when there is none or no server), so a #z= link
+// can wait for it: a non-empty CLI text wins over the link.
+const serverText = fetch("/api/text")
   .then((r) => {
     if (!r.ok) throw new Error(r.status);
     return r.json();
@@ -770,8 +793,9 @@ fetch("/api/text")
     serverAvailable = true;
     $("tabbar").style.display = "none"; // the CLI serves exactly one text
     if (t) startReview(t);
+    return t || "";
   })
-  .catch(() => { serverAvailable = false; });
+  .catch(() => { serverAvailable = false; return ""; });
 
 function syncPasteInput() {
   const v = $("paste-input").value;
@@ -1862,7 +1886,76 @@ $("view-copy").addEventListener("click", async () => {
   $("view-status").textContent = ok ? "Copied." : "Copy failed.";
 });
 
+/* ---------- open a text from a link ---------- */
+
+// https://…/#z=<base64url of deflate-raw UTF-8> or #text=<base64url of UTF-8>.
+// Standard base64 (+ / =) is accepted too, padding optional. Throws on any
+// broken payload.
+async function decodeLinkText(kind, payload) {
+  let s = payload;
+  try { s = decodeURIComponent(s); } catch {} // messengers may percent-encode
+  // a space inside base64 is almost always a "+" that got turned into one on the way
+  s = s.replace(/[\t\r\n]/g, "").replace(/ /g, "+")
+    .replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+  if (!/^[A-Za-z0-9+/]+$/.test(s) || s.length % 4 === 1) throw new Error("bad base64");
+  const bin = atob(s + "===".slice((s.length + 3) % 4));
+  let bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  if (kind === "z") {
+    if (typeof DecompressionStream === "undefined") throw new Error("no DecompressionStream");
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  const t = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/\r\n/g, "\n");
+  if (!t.trim()) throw new Error("empty text");
+  return t;
+}
+
+function showLinkStatus(msg) {
+  $("link-status-text").textContent = msg;
+  $("link-status").style.display = msg ? "flex" : "none";
+}
+$("link-status-close").addEventListener("click", () => showLinkStatus(""));
+
+async function openLink(kind, payload) {
+  try {
+    const [srv, res] = await Promise.all([
+      serverText,
+      decodeLinkText(kind, payload).then((t) => ({ t }), () => ({ err: true })),
+    ]);
+    if (srv) return; // the CLI's text wins; the fragment is only stripped
+    if (res.err) {
+      showLinkStatus("This link's text could not be read (the link is broken or incomplete).");
+      return;
+    }
+    const t = res.t;
+    showLinkStatus("");
+    if (viewing) exitViewing();
+    commitTab();
+    const found = tabs.find((x) => x.text === t);
+    if (found) {
+      activateTab(found);
+      if (found.stage === "paste") startReview(t);
+      return;
+    }
+    // a fresh page has one untouched empty tab: use it rather than leave a stray "New tab"
+    const blank = tab && tab.stage === "paste" && !tab.text && !tab.custom;
+    if (!blank) activateTab(newTab());
+    startReview(t);
+  } catch {}
+}
+
+let linkDone = Promise.resolve();
+function handleLinkHash() {
+  const m = /^#(z|text)=([\s\S]*)$/.exec(location.hash || "");
+  if (!m) return;
+  // strip before any await, so the same fragment is never handled twice
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  linkDone = linkDone.then(() => openLink(m[1], m[2]));
+}
+
 restoreDraft();
+window.addEventListener("hashchange", handleLinkHash);
+handleLinkHash();
 </script>
 </body>
 </html>

@@ -45,6 +45,12 @@ annotates — always use the maximum Bash timeout (600000 ms), or
    If the stderr line of `-last` shows a text other than the answer the user
    meant, say so and run the review again by the second way.
 
+The web UI at https://ngoryachev.github.io/text-review/ can also open a text
+straight from a link: `#z=` (deflate-raw + base64url) or `#text=` (plain
+base64url) in the URL fragment. Use it when the user reviews on another device
+(e.g. a link sent to a messenger); the user copies the prompt back by hand. See
+the README section "Opening a text from a link" for how to build one.
+
 ## How to interpret the output
 
 The output is a plain sequence of items separated by blank lines: a passage of

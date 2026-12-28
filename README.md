@@ -94,6 +94,37 @@ entries are dropped until the new one fits. History is per browser origin, so
 it accumulates on the GitHub Pages site (and on a fixed `--port`), while each
 run of the CLI on a random port starts with an empty list.
 
+## Opening a text from a link
+
+The web UI (https://ngoryachev.github.io/text-review/, or `index.html` opened
+from disk) can open a text carried in the URL **fragment** — the part after `#`,
+which is never sent to the server. Two formats:
+
+- `#z=<payload>` — the UTF-8 text compressed with deflate-raw, then base64url.
+  This is the one to use: links stay short.
+- `#text=<payload>` — the UTF-8 text as plain base64url, uncompressed.
+
+Standard base64 (`+`, `/`, `=`) is accepted as well, padding is optional, and a
+space in the payload is read as a `+` that got mangled on the way.
+
+Building a link in Node:
+
+```js
+const zlib = require("node:zlib");
+const text = "# Plan\n\nПривет! 👋";
+const base = "https://ngoryachev.github.io/text-review/";
+const z = base + "#z=" + zlib.deflateRawSync(Buffer.from(text, "utf8")).toString("base64url");
+const plain = base + "#text=" + Buffer.from(text, "utf8").toString("base64url");
+```
+
+Opening such a link starts the review right away, in a new tab named after the
+first line (a fresh page's empty tab is reused). If a tab already holds exactly
+this text, the UI switches to it instead of opening a duplicate. The fragment is
+removed from the address bar afterwards, so a reload does not reopen it. A link
+whose text cannot be read (broken or cut-off payload) shows a dismissible
+message and leaves the open tabs untouched. Under the CLI (`review.py` or the Go
+binary), a non-empty text passed on the command line wins over the link.
+
 ## Building the Go binary
 
 ```bash
